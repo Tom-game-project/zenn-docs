@@ -3,7 +3,7 @@ title: "にわかと始めるPatch based VCS入門 Pijul編"
 emoji: "👻"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: [pijul, vcs]
-published: false
+published: true
 ---
 
 西新宿ctfアドベントカレンダー2026 6日目
