@@ -30,17 +30,17 @@ VCSには、patch basedかsnapshot basedかという分類がされるときが�
 
 大雑把に言えばsnapshot basedなVCSは、歴史を記録する。patch basedなVCSは変更の差分を記録する。
 
-gitやfossil, mercurialはsnapshot baseなVCS
+gitやfossil, mercurialはsnapshot basedなVCS
 
-pijulやDarcsはpatch baseなVCSだ。
+pijulやDarcsはpatch basedなVCSだ。
 
 patch basedなVCSにとってリポジトリとは変更差分の集合(set)である。gitと大きく違う点はここだ。
 
-pijulはpatch theoryというものに基づいて作られたらしい。patch theoryから導き出されるpatchの性質の一つには「お互いに依存し合わないpatch同士の適用は順番を変えても問題ない」というものである。
+pijulはpatch theoryというものに基づいて作られたらしい。patch theoryから導き出されるpatchの性質の一つに「お互いに依存し合わないpatch同士の適用は順番を変えても問題ない」というものがある。
 
-ここではもう一つ、「お互いに依存し合うpatchは適用の順序を考えなくてはならな」そうということがわかるかもしれない。
+ここではもう一つ、「お互いに依存し合うpatchは適用の順序を考えなくてはならない」ということもわかるかもしれない。
 
-pijulはpatch同士が持つ依存関係を計算し、record(gitで言うとcommitもうすこし正確めな表現をすると、リポジトリのパッチ集合に新たなパッチを追加する)操作によってリポジトリに記録される
+pijulはpatch同士が持つ依存関係を計算し、record(gitで言うとcommit、もうすこし正確めな表現をするとリポジトリのパッチ集合に新たなパッチを追加する)操作によってリポジトリに記録する。
 
 pijulにおける操作はすべて、集合の演算になる。その操作を知ると、pijulの非常に美しい概念が見えてくる。
 
@@ -48,11 +48,11 @@ pijulにおける操作はすべて、集合の演算になる。その操作を
 
 以下に続くコマンドの説明のセクションでは、主に上の図を使うが、patch間に存在する依存関係は省略している。
 
-実際はpatch同士に以下のような依存関係が生じる
+実際はpatch同士に以下のような依存関係が生じる。
 
 ![pijulの依存グラフ](/images/pijul_for_beginner/dep.png)
 
-パッチの依存関係は有向非巡回グラフ(DAG)になる
+パッチの依存関係は有向非巡回グラフ(DAG)になる。
 
 pijulの操作で新しいpatchを追加したり抜いたりする場合には、依存関係に基づいた有効な操作になるようにpatchが追加されたり、不正操作が中断されたりする。
 
@@ -66,12 +66,12 @@ $ pijul channel
 * main
 ```
 
-いまいる集合の名前の左横に`*`が表示される
+いまいる集合の名前の左横に`*`が表示される。
 下の画像がchannelの概念でchannelはリポジトリという全部の集合のうちの部分集合に名前を付けたもので、ブランチのように切り替えたりすることができる。
 
 ![pijul channelの説明](/images/pijul_for_beginner/pijul_channel.jpg)
 
-## `pijul switch`
+## `pijul channel switch`
 
 ```sh
 # 現在のchannelを確認
@@ -83,12 +83,12 @@ $ pijul channel
 $ pijul channel switch channelY
 ```
 
-上のコマンドでchannelを変更することができる
+上のコマンドでchannelを変更することができる。
 
-![pijul switch](/images/pijul_for_beginner/pijul_channel_switch_X.jpg)
+![pijul channel switch](/images/pijul_for_beginner/pijul_channel_switch_X.jpg)
 これが
 
-![pijul switch](/images/pijul_for_beginner/pijul_channel_switch_Y.jpg)
+![pijul channel switch](/images/pijul_for_beginner/pijul_channel_switch_Y.jpg)
 こうなる
 
 ## `pijul record`
@@ -97,11 +97,15 @@ $ pijul channel switch channelY
 $ pijul record <file1> <file2> ...
 ```
 
-変更したファイルをパッチとして今のchannelに新しいpatchとして取り込む
+変更したファイルを新しいpatchとして今のchannelに取り込む。
 
 ![pijul recordの説明画像](/images/pijul_for_beginner/pijul_record.jpg)
 
 ## `pijul unrecord`
+
+```sh
+$ pijul unrecord <patch hash>
+```
 
 channelから、patchを抜きたいときに使うコマンド。他のpatchを道連れにしなければいけない(子patchを持つ)patchの場合は、エラーとなって止まってくれる。
 
@@ -112,16 +116,16 @@ gitのrevertとは違い、打ち消すpatchをさらに追加するのではな
 ## `pijul apply`
 
 ```sh
-$ pijul apply <record hash>
+$ pijul apply <patch hash>
 ```
 
-hashでpatchを指定して、今のchannelに取り込む. patchを当てるのに他のpatchも必要な場合は、自動でpijulが計算して、必要なpatchも当ててくれる。
+hashでpatchを指定して、今のchannelに取り込む。patchを当てるのに他のpatchも必要な場合は、自動でpijulが計算して、必要なpatchも当ててくれる。
 
 ![pijul applyの説明画像](/images/pijul_for_beginner/pijul_apply.jpg)
 
 ## `pijul channel new`
 
-新しいchannelを作成したい時に使うコマンドの一つ。空のchannelに名前を付け作成する
+新しいchannelを作成したい時に使うコマンドの一つ。空のchannelに名前を付けて作成する。
 
 ```sh
 $ pijul channel new <new channel name>
@@ -131,10 +135,10 @@ $ pijul channel new <new channel name>
 
 ## `pijul fork`
 
-新しいchannelを作成したい時に使うコマンドの一つ。今のchannelと全く同じpatch集合の別の集合を作り名前をつける
+新しいchannelを作成したい時に使うコマンドの一つ。今のchannelと全く同じpatch集合の別の集合を作り名前をつける。
 
 ```sh
-pijul fork <new channel name>
+$ pijul fork <new channel name>
 ```
 
 ![pijul forkの説明画像](/images/pijul_for_beginner/pijul_fork.jpg)
@@ -151,9 +155,9 @@ pijulにmerge commitという概念はない。あるchannelに他のchannelの�
 
 pijulには`pijul log`という`git log`と出力も非常によく似たコマンドがある。
 
-それ故、`pijul log`で出力されたrecordは過去のある一点のある状態のような気がしてしまうかも知れないが、そうではない。`pijul log`で出力されるのはあくまでrecordであり、そのchannelに含まれるpatchである.
+それ故、`pijul log`で出力されたrecordは過去のある一点のある状態のような気がしてしまうかもしれないが、そうではない。`pijul log`で出力されるのはあくまでrecordであり、そのchannelに含まれるpatchである。
 
-pijulを使うにあたっては、「過去のある地点まで戻りたい」ではなく「今いるchannelからどのpatchを抜けばバグがなくなるか、またはどのpatchをapplyすればバグがなくなるか？」みたいなモチベーションで使うとよいかもしれない
+pijulを使うにあたっては、「過去のある地点まで戻りたい」ではなく「今いるchannelからどのpatchを抜けばバグがなくなるか、またはどのpatchをapplyすればバグがなくなるか？」みたいなモチベーションで使うとよいかもしれない。
 
 ### pijulには時系列が無い
 
@@ -165,7 +169,7 @@ patchの着脱によってリポジトリの状態が表現されるため、時
 
 ### pijulにはステージングエリアが無い
 
-gitのステージングエリアが特徴的なだけな気もしている
+gitのステージングエリアが特徴的なだけな気もしている。
 
 ## まとめ
 
