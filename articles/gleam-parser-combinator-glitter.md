@@ -1,5 +1,5 @@
 ---
-title: "gleam製パーサーコンビネーターglitterの紹介"
+title: "Gleam製パーサーコンビネーターglitterの紹介"
 emoji: "✨"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["gleam", "parser"]
@@ -19,7 +19,7 @@ LLMやエージェントの精度向上によって自分の手でプログラ�
 https://github.com/Tom-game-project/glitter
 
 ![](/images/gleam-parser-combinator/expr.png)
-*glitterで作った数式の抽象構文木*
+*glitterで作った数式の抽象構文木([exprを解釈するパーサーの例](https://github.com/Tom-game-project/glitter/blob/bc7736133a3df3da9287472cdb4703717c150016/test/expr.gleam))*
 
 ## パーサーコンビネータとは何か？
 
@@ -38,6 +38,20 @@ pub type Parser(i, o, e) = fn(i) -> Result(#(o, i), e)
 パーサーは基本、型`i`の入力を解釈し消費された部分を引いた型`i`のデータと、解釈された型`i`のデータを元に作られた型oのデータを返す。読めない場合はエラーを返す。
 
 通常、`i`には`String`や`List(Token)`と言ったような具体的な型が入る。
+
+[cpp98_parser_combinator](https://github.com/Tom-game-project/cpp98_parser_combinator)やrust実装の[chumsky](https://codeberg.org/zesterer/chumsky)と違い合成する過程で使用したパーサーコンビネーターの種類別の構造体を追わず、上に定義した関数としてパーサーとそれが扱う入出力のみを追うため静的に正しく型を決定させつつ出来上がるパーサーの型はずっと上の基本の定義に収まり爆発的に複雑化しない。
+
+gleamの関数を第一級オブジェクトとして扱うという性質によって、どうやって組み立てたかという不要な情報が消去され必要な入出力のデータだけがのこり非常にシンプルになる。
+
+## glitterを作った理由
+
+一番の理由は楽しいからである。きっかけは先程も出てきた[chumsky](https://codeberg.org/zesterer/chumsky)というRust実装のパーサーコンビネータに出会ったことである。
+それからというもの、私はパーサーコンビネータの虜となり今年はこれの他にc++98のtemplateを使った(先程も少し話に出したが)パーサーコンビネータも作った。(templateが展開されて型がとんでもないことになる)
+
+![cpp98の展開された型](/images/gleam-parser-combinator/cpp_type.webp)
+*[cpp98_parser_combinator](https://github.com/Tom-game-project/cpp98_parser_combinator)で[urlパーサー](https://github.com/Tom-game-project/cpp98_parser_combinator/blob/9d2f561a8c94ae39475f67b689b4f4f401faff15/example_uri.cpp)を作った時の型*
+
+gleamはマクロは当然、`while` `for` 可変な変数、クラスなどの余分なものを含まず、パーサーコンビネータを実装するのに十分な型システムをもっていると思い実装した。
 
 ## いろいろなパーサーコンビネーター
 
@@ -103,11 +117,28 @@ assert Ok(#([Apple, Apple, Apple], " hello world")) == many_apple_p(input)
 
 ### `map`コンビネーター
 
-文字列を数字に直したいときや、構造体に詰める処理をするときに使う。
+文字列を数字に直したいときや、構造体に詰める処理に使う。
 
-`map_p`, `trymap_p`などがある。
+以下のようにNodeのペアを格納する構造体をつくる
 
-例は`fixed_point_combinator`の例の中に同時に示そう。
+```gleam
+pub type Pair {
+  Pair(first: OutputNode, second: OutputNode)
+}
+```
+
+例えば先程例で作った`apple_then_banana_p`というパーサーはgleamの`#()`という文法で表現されるタプルで返るが、上に作った構造体につめたデータを返すパーサーを新たに作りたいとする。そのときは以下のように使う。
+
+```gleam
+let apple_then_banana_map_p = apple_then_banana_p |> map_p(fn (i) { 
+  let #(first, second) = i
+  Pair(first, second)
+})
+let input = "AppleBanana hello world"
+assert Ok(#(Pair(first: Apple, second: Banana), " hello world")) == apple_then_banana_map_p(input)
+```
+
+類似する関数には`trymap_p`などがある。
 
 ### `fixed_point_combinator`関数
 
@@ -122,7 +153,7 @@ pub type Paren {
 }
 ```
 
-自信を定義に含むような再帰的なパターンを表現できる。
+自身を定義に含むような再帰的なパターンを表現できる。
 
 ```gleam
 let a_p = word_p("A", A, ParseErr)
@@ -149,28 +180,35 @@ let input = "{{A}{ABA}}"
 assert Ok(#([Paren([Paren([A]), Paren([A, B, A])])], "")) == rec_p(input)
 ```
 
+上のプログラムは下に示す文法を解釈する。見た目がほとんど同じ事がわかる。
+
+```bnf
+Rec  ::= ( "A" | "B" | "{" Rec "}" )*
+```
+
 ## パーサーコンビネーターを使うメリット
 
 パーサーの実装が、バッカス・ナウア記法(BNF)のような再帰的な見た目になり、仕様の見た目と一致させることができる。
 
+RFCや他の規格などで、BNFが定義されている場合、それを愚直に実装していくだけでパーサーを完成させる事ができる。
+
+特にglitterを使うと、gleamのパイプ演算子`|>`や`use`といった文法でネストしがちなパーサーコンビネーターをフラットに表現しやすい。
+
 ## パーサーコンビネーターを使うデメリット
 
-慣れるまでのストレスが大きい。パーサーコンビネーターを弄くるときのコンパイルエラーは人間には厳しいことが多い。
+慣れるまでのストレスが大きい。パーサーコンビネーターを弄くるときに遭遇するコンパイルエラーは人間には厳しいことが多い。
 
 私が去年初めて触ったパーサーコンビネーターライブラリである[chumsky](https://codeberg.org/zesterer/chumsky)も慣れるまで大変だった。
 
-ただ、最近はAIに書かせることが主流になりつつあり、コンパイルが通れば後は読みやすいコードになるのでそのデメリットも解消するかもしれない。
+ただ、先程も書いたようにglitterは型の爆発が起きることが無いので、どのコンビネータを使ったかを型情報に含めるパーサーコンビネータとは違い型の不一致によるエラーメッセージも短くシンプルで見やすいと思う。
 
-## glitterを作った理由
+もう一つの慣れないと解消されないストレスは、コンビネータの使い方によっては無限ループを引き起こすパターンがあるということだ。
 
-楽しいからである。きっかけは先程も出てきた[chumsky](https://codeberg.org/zesterer/chumsky)というRust実装のパーサーコンビネータに出会ったことである。
-それからというもの、私はパーサーコンビネータの虜となり今年はこれの他にc++98のtemplateを使ったパーサーコンビネータも作った。(templateが展開されて型がとんでもないことになる)
-gleamはマクロは当然、`while` `for` 可変な変数、クラスなどの余分なものを含まず、パーサーコンビネータを実装するのに十分な型システムをもっていると思い実装した。
-
-![cpp98の展開された型](/images/gleam-parser-combinator/cpp_type.webp)
-*[cpp98_parser_combinator](https://github.com/Tom-game-project/cpp98_parser_combinator)でurlパーサーを作った時の型*
+これはglitterに限らずcpp98_parser_combinatorやchumskyにも言えることだが、`many_p`などの常に成功し、一文字も消費しないようなパーサーは特に注意が必要で、基本的にどのパーサーコンビネーターでも使い方によってはコンパイル時に無限ループの原因になっていることに気付けない(idris2などのtotalityをコンパイル時に証明できる言語なら解決できるかもしれないので、idris2でもパーサーコンビネータを実装してみたい)。
 
 ## これから実装する機能
 
-構文にエラーがあった場合でも可能な限り解釈しつづける復帰可能なパーサーを作ろうと考えている。モダンなコンパイラなどのsyntax errorの表示ができる程度に表現力を高めていきたい
+構文にエラーがあった場合でも可能な限り解釈しつづける復帰可能なパーサーを作ろうと考えている。モダンなコンパイラなどのsyntax errorの表示ができる程度に表現力を高めていきたい。
+
+
 
