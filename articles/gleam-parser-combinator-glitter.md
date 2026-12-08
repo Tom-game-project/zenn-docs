@@ -3,7 +3,7 @@ title: "Gleam製パーサーコンビネーターglitterの紹介"
 emoji: "✨"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["gleam", "parser"]
-published: false
+published: true
 ---
 
 西新宿ctfアドベントカレンダー2026 7日目
