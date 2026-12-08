@@ -194,6 +194,24 @@ RFCや他の規格などで、BNFが定義されている場合、それを愚�
 
 特にglitterを使うと、Gleamのパイプ演算子`|>`や`use`といった文法でネストしがちなパーサーコンビネーターをフラットに表現しやすい。
 
+例えば`use`文法を使うと、上の`map_p`の使用例のプログラムが少しシンプルになる。
+
+```gleam:Before
+let apple_then_banana_map_p = apple_then_banana_p |> map_p(fn(i) {
+  let #(first, second) = i
+  Pair(first, second)
+})
+```
+
+```gleam:After
+let apple_then_banana_map_p = {
+  use #(first, second) <- map_p(apple_then_banana_p)
+  Pair(first, second)
+}
+```
+
+[exprを解釈するパーサーの例](https://github.com/Tom-game-project/glitter/blob/bc7736133a3df3da9287472cdb4703717c150016/test/expr.gleam)にはGleamの文法を使った例を多く載せているので参考にしてみてほしい。
+
 ## パーサーコンビネーターを使うデメリット
 
 慣れるまでのストレスが大きい。パーサーコンビネーターを弄くるときに遭遇するコンパイルエラーは人間には厳しいことが多い。
